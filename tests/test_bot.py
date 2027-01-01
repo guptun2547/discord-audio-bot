@@ -21,8 +21,17 @@ from source import SourceError, Stream, Track, classify, start_offset, video_id
 class Parsing(unittest.TestCase):
     def test_classify(self):
         self.assertEqual(classify("lofi mix"), ("ytsearch5:lofi mix", False))
-        self.assertFalse(classify("https://www.youtube.com/watch?v=a&list=RDa")[1])
-        self.assertTrue(classify("https://youtube.com/playlist?list=PL1")[1])
+        for link in (
+            "https://youtube.com/playlist?list=PL1&si=x",
+            "https://music.youtube.com/playlist?list=RDCLAK1",
+        ):
+            self.assertEqual(classify(link), (link, True))
+        for link in (
+            "https://www.youtube.com/watch?v=a&list=PL1&index=3",
+            "https://www.youtube.com/watch?v=a&list=RDa",
+            "https://youtu.be/a?list=PL1",
+        ):
+            self.assertEqual(classify(link), (link, False))
         self.assertEqual(classify("<https://youtu.be/a>")[0], "https://youtu.be/a")
         for bad in ("http://localhost/x", "https://youtube.com.evil.test/a"):
             with self.assertRaises(SourceError):

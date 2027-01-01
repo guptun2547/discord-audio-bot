@@ -94,8 +94,8 @@ def classify(query: str) -> tuple[str, bool]:
     parsed = urlparse(query)
     if (parsed.hostname or "").lower() not in YOUTUBE_HOSTS:
         raise SourceError("Only YouTube links and search text are supported.")
-    # A watch link that also carries &list= means "this video"; only a real
-    # playlist link queues the whole list.
+    # A video link that also carries &list= means just that video; only a
+    # playlist's own page queues the whole list.
     is_playlist = parsed.path == "/playlist" and "list" in parse_qs(parsed.query)
     return query, is_playlist
 

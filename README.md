@@ -81,7 +81,8 @@ Join a voice channel, then use `/play` in that channel's chat or in any text cha
 ### Behavior
 
 - A link with a timestamp, such as `?t=90`, starts at that time if nothing else is playing or queued.
-- A video link that contains `&list=` plays only that video. To queue a whole playlist, use a `youtube.com/playlist?list=...` link.
+- A playlist link queues the whole playlist, up to 200 videos. The playlist must be public or unlisted.
+- A link to a video inside a playlist (`watch?v=...&list=...`) plays only that video. To queue the whole playlist, share the link from the playlist's own page (`youtube.com/playlist?list=...`).
 - Autoplay uses the video's YouTube Mix. Videos without one, such as most podcasts, use a search for similar titles. Autoplay and `/loop` cannot be on at the same time.
 - The bot leaves after 5 minutes with an empty queue, or after 1 minute with nobody else in the channel.
 - To change the volume for yourself, right-click the bot in the voice channel and adjust **User Volume**.

@@ -17,7 +17,7 @@ from discord import app_commands
 from dotenv import load_dotenv
 
 from player import Player
-from source import SourceError, lookup, start_offset
+from source import MAX_PLAYLIST_ITEMS, SourceError, lookup, start_offset
 
 log = logging.getLogger("bot")
 
@@ -171,14 +171,18 @@ async def play(interaction: discord.Interaction, query: str):
     for track in tracks:
         track.requester = interaction.user.display_name
     player = await bot.join(interaction)
-    player.add(tracks, start_offset(query) if len(tracks) == 1 else 0)
+    player.add(tracks, start_offset(query))
     if len(tracks) == 1:
         await reply(
             interaction,
             f"➕ Added **{tracks[0].title}** ({clock(tracks[0].duration)})",
         )
     else:
-        await reply(interaction, f"➕ Added {len(tracks)} videos to the queue")
+        limit = " (the limit per playlist)" if len(tracks) == MAX_PLAYLIST_ITEMS else ""
+        await reply(
+            interaction,
+            f"➕ Added {len(tracks)} videos{limit}, starting with **{tracks[0].title}**",
+        )
 
 
 @command("pause", "Pause playback")
