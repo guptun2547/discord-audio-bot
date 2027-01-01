@@ -21,6 +21,7 @@ MAX_FAILURES_IN_A_ROW = 5
 MAX_RETRIES = 2
 LINK_LIFETIME = 3600  # links last about six hours; refresh well before that
 EARLY_END_SECONDS = 10
+ENCRYPTION_WAIT = 10
 PREPARE_SECONDS = 45  # enough to find, resolve and sit out a pre-roll ad
 PREPARE_POLL = 1
 HISTORY = 200
@@ -136,7 +137,7 @@ class Player:
                 if track:
                     return track
                 self.autoplay = False
-                await self._say("หาคลิปแนะนำต่อไม่ได้ ปิด autoplay แล้ว ใช้ /play เพิ่มเองได้")
+                await self._say("No more suggestions found, so autoplay is off. Use /play to add more.")
                 continue
             self._wake.clear()
             try:
@@ -204,6 +205,46 @@ class Player:
             track.requester = AUTOPLAY
         return track
 
+    def _encryption_ready(self) -> bool:
+        connection = getattr(self.voice, "_connection", None)
+        if connection is None or not connection.dave_protocol_version:
+            return True
+        return connection.can_encrypt
+
+    async def _wait_for_encryption(self) -> None:
+        # discord.py sends unencrypted audio, which nobody can hear, when the
+        # call's end-to-end encryption is not set up yet.
+        deadline = time.monotonic() + ENCRYPTION_WAIT
+        while not self._encryption_ready():
+            if time.monotonic() > deadline:
+                log.warning("voice encryption is not ready; people may hear nothing")
+                await self._say(
+                    "⚠️ Voice encryption could not be set up, so you may hear nothing. "
+                    "Try /stop, then /play again."
+                )
+                return
+            await asyncio.sleep(0.1)
+
+    async def _log_voice_state(self) -> None:
+        await asyncio.sleep(5)
+        connection = getattr(self.voice, "_connection", None)
+        if connection is None:
+            return
+        listeners = [
+            f"deafened={m.voice.self_deaf or m.voice.deaf}"
+            for m in self.voice.channel.members
+            if not m.bot and m.voice
+        ]
+        log.info(
+            "voice check: dave=%s ready=%s mode=%s frames=%s playing=%s listeners=%s",
+            connection.dave_protocol_version,
+            connection.can_encrypt,
+            self.voice.mode,
+            self._audio.frames if self._audio else 0,
+            self.voice.is_playing(),
+            listeners,
+        )
+
     async def _play(self, stream: Stream, offset: int) -> None:
         # Skip and seek must still work during the wait.
         with contextlib.suppress(asyncio.TimeoutError):
@@ -212,6 +253,7 @@ class Player:
             )
         if self._skipping or self._seeking:
             return
+        await self._wait_for_encryption()
         before = RECONNECT + (f" -ss {offset}" if offset else "")
         original = discord.FFmpegPCMAudio(stream.url, before_options=before, options="-vn")
         self._audio = CountingSource(original, VOLUME)
@@ -225,13 +267,17 @@ class Player:
             loop.call_soon_threadsafe(self._finished.set)
 
         self.voice.play(self._audio, after=after)
-        await self._finished.wait()
+        check = asyncio.create_task(self._log_voice_state())
+        try:
+            await self._finished.wait()
+        finally:
+            check.cancel()
 
     async def _play_track(self, track: Track, offset: int) -> None:
         """Play one track until it ends or is skipped."""
         stream = await self._take_prepared(track)
         retries = 0
-        icon = "✨ Autoplay" if track.requester == AUTOPLAY else "▶️ กำลังเล่น"
+        icon = "✨ Autoplay" if track.requester == AUTOPLAY else "▶️ Now playing"
         await self._say(f"{icon}: **{track.title}**")
         while True:
             self._audio = None
@@ -263,7 +309,7 @@ class Player:
             if frames > 30 * 50:
                 retries = 0
             if retries >= MAX_RETRIES:
-                raise SourceError("สตรีมหลุดและต่อใหม่ไม่สำเร็จ")
+                raise SourceError("The stream dropped and could not be resumed.")
             retries += 1
             offset = self.position
             stream = None
@@ -275,7 +321,7 @@ class Player:
             while True:
                 track = await self._next()
                 if track is None:
-                    await self._say("ไม่มีอะไรในคิวแล้ว ขอออกจากห้องก่อนนะ")
+                    await self._say("The queue is empty, leaving the channel.")
                     break
                 self._skipping = self._seeking = False
                 self._interrupted.clear()
@@ -294,16 +340,16 @@ class Player:
                         self.queue.append(track)
                 except (SourceError, discord.ClientException) as error:
                     failures += 1
-                    await self._say(f"⚠️ เล่น **{track.title}** ไม่ได้: {error}")
+                    await self._say(f"⚠️ Could not play **{track.title}**: {error}")
                 self.current = None
                 self._audio = None
                 if failures >= MAX_FAILURES_IN_A_ROW:
                     await self._say(
-                        "เล่นไม่ได้หลายคลิปติดกัน ขอหยุดก่อน "
-                        "ลองอัปเดตด้วย `uv lock --upgrade-package yt-dlp`"
+                        "Several videos in a row failed, so playback has stopped. "
+                        "Try updating with `uv lock --upgrade-package yt-dlp`"
                     )
                     break
         except Exception:
             log.exception("player stopped unexpectedly")
-            await self._say("⚠️ บอทมีปัญหา ลองสั่ง /play ใหม่อีกครั้ง")
+            await self._say("⚠️ Something went wrong. Try /play again.")
         await self.close()

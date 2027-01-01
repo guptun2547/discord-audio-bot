@@ -55,7 +55,7 @@ class Parsing(unittest.TestCase):
         self.assertIsNone(bot.parse_time("1:99"))
         self.assertIsNone(bot.parse_time("abc"))
         self.assertEqual(bot.clock(3723), "1:02:03")
-        self.assertEqual(bot.clock(None), "สด")
+        self.assertEqual(bot.clock(None), "live")
 
 
 class FakeAudio(discord.AudioSource):

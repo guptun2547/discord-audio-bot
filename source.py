@@ -72,7 +72,7 @@ def _extract(target: str, **extra) -> dict:
         message = re.sub(r"\x1b\[[0-9;]*m", "", str(error))
         raise SourceError(message.removeprefix("ERROR: ")[:300]) from error
     if not info:
-        raise SourceError("ไม่พบคลิปนี้")
+        raise SourceError("This video was not found.")
     return info
 
 
@@ -93,7 +93,7 @@ def classify(query: str) -> tuple[str, bool]:
         return f"ytsearch{SEARCH_RESULTS}:{query}", False
     parsed = urlparse(query)
     if (parsed.hostname or "").lower() not in YOUTUBE_HOSTS:
-        raise SourceError("รองรับเฉพาะลิงก์ YouTube หรือคำค้นหา")
+        raise SourceError("Only YouTube links and search text are supported.")
     # A watch link that also carries &list= means "this video"; only a real
     # playlist link queues the whole list.
     is_playlist = parsed.path == "/playlist" and "list" in parse_qs(parsed.query)
@@ -134,7 +134,7 @@ def _lookup(query: str) -> list[Track]:
     else:
         tracks = [_to_track(info)]
     if not tracks:
-        raise SourceError("ไม่พบคลิป ลองคำค้นอื่น หรือใช้ลิงก์คลิปหรือเพลย์ลิสต์")
+        raise SourceError("No videos found. Try another search, or a video or playlist link.")
     return tracks
 
 
@@ -173,7 +173,7 @@ def _resolve(track: Track) -> Stream:
     info = _extract(track.url, noplaylist=True)
     url = info.get("url")
     if not url:
-        raise SourceError("คลิปนี้ไม่มีเสียงที่เล่นได้")
+        raise SourceError("This video has no playable audio.")
     if not track.duration and info.get("duration"):
         track.duration = int(info["duration"])
     now = time.time()
@@ -186,7 +186,7 @@ async def _in_thread(function, *arguments):
             asyncio.to_thread(function, *arguments), LOOKUP_TIMEOUT
         )
     except asyncio.TimeoutError:
-        raise SourceError("YouTube ตอบช้าเกินไป ลองใหม่อีกครั้ง") from None
+        raise SourceError("YouTube took too long to respond. Try again.") from None
 
 
 async def lookup(query: str) -> list[Track]:

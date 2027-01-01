@@ -1,111 +1,115 @@
 # discord-audio-bot
 
-บอท Discord ส่วนตัวสำหรับฟังเสียงจาก YouTube ในห้องเสียงกับเพื่อน ฟังได้ทั้งเพลง cover, podcast, ไลฟ์ และคลิปยาวหลายชั่วโมง
+A self-hosted Discord bot for listening to YouTube audio with friends in a voice channel. You run your own copy with your own bot token. It plays music, covers, podcasts, live streams and videos that run for hours.
 
-- วางลิงก์ YouTube หรือพิมพ์ชื่อคลิปได้เลย ไม่ต้องแปลงลิงก์ก่อน
-- ไม่กรองประเภทคลิป และไม่จำกัดความยาว
-- ถ้าสตรีมหลุดกลางคลิป จะขอลิงก์ใหม่แล้วเล่นต่อจากจุดเดิม
-- เตรียมคลิปถัดไปไว้ล่วงหน้า ช่วงเงียบระหว่างคลิปจึงสั้น
-- `/autoplay` หาคลิปแนะนำมาเล่นต่อเองเมื่อคิวหมด
+- Takes a YouTube link, a playlist or plain search text
+- No limits on the type or length of video
+- Resumes from the same position if a stream drops partway through
+- Prepares the next video early to keep the gap between videos short
+- Finds suggested videos when the queue runs out, with `/autoplay`
 
 > [!WARNING]
-> การดึงเสียงจาก YouTube ผิดข้อกำหนดการใช้งานของ YouTube โปรเจกต์นี้ทำไว้ใช้ส่วนตัวในกลุ่มเล็กๆ ไม่ควรเปิดเป็นบอทสาธารณะหรือเก็บเงิน
+> Extracting audio from YouTube violates the YouTube Terms of Service. This project is meant for personal use in a small group, at your own risk. Do not run it as a public or paid bot.
 
-## สิ่งที่ต้องมี
+## Requirements
 
-- Mac ที่มี [Homebrew](https://brew.sh)
-- `uv`, `ffmpeg` และ `opus`
+- macOS with [Homebrew](https://brew.sh)
+- `uv`, `ffmpeg` and `opus`
 
 ```bash
 brew install uv ffmpeg opus
 ```
 
-`uv` จะติดตั้ง Python และไลบรารีที่เหลือให้เองตอนรันครั้งแรก
+`uv` installs Python and the remaining dependencies on the first run.
 
-## ตั้งค่าครั้งแรก
+## Setup
 
-### 1. ดาวน์โหลดโค้ด
+### 1. Get the code
 
 ```bash
 git clone https://github.com/guptun2547/discord-audio-bot.git
-```
-
-```bash
 cd discord-audio-bot
 ```
 
-### 2. สร้างบอทใน Discord
+### 2. Create the Discord bot
 
-1. เปิด <https://discord.com/developers/applications> แล้วกด **New Application**
-2. เมนู **Installation** → ตั้ง Install Link เป็น **None**
-3. เมนู **Bot** → ปิด **Public Bot** เพื่อไม่ให้คนอื่นเชิญบอทไปใช้
-4. เมนู **Bot** → **Reset Token** → คัดลอก token เก็บไว้ (ห้ามส่งให้ใคร)
-5. เมนู **OAuth2** → **URL Generator** → เลือก scope `bot` และ `applications.commands`
-   แล้วเลือกสิทธิ์ `View Channels`, `Send Messages`, `Connect`, `Speak`
-6. เปิดลิงก์ที่ได้ แล้วเชิญบอทเข้าเซิร์ฟเวอร์
+1. Open the [Discord Developer Portal](https://discord.com/developers/applications) and select **New Application**.
+2. Under **Installation**, set the install link to **None**.
+3. Under **Bot**, turn off **Public Bot** so that only you can invite it.
+4. Under **Bot**, select **Reset Token** and copy the token. Never share it.
+5. Under **OAuth2 > URL Generator**, select the `bot` and `applications.commands` scopes, then the `View Channels`, `Send Messages`, `Connect` and `Speak` permissions.
+6. Open the generated URL and add the bot to your server.
 
-### 3. ใส่ token
-
-สร้างไฟล์ `.env` แล้วใส่ token หลัง `DISCORD_TOKEN=`
+### 3. Add the token
 
 ```bash
-cp .env.example .env && open -e .env
+cp .env.example .env
 ```
 
-ไฟล์ `.env` อยู่ใน `.gitignore` จึงไม่ถูกส่งขึ้น GitHub ถ้า token หลุด ให้กด **Reset Token** ทันที
+Open `.env` and set your token:
 
-## รันบอท
+```
+DISCORD_TOKEN=your-token
+```
+
+Git ignores `.env`. If the token is ever exposed, reset it in the Developer Portal.
+
+## Usage
 
 ```bash
 caffeinate -i uv run python bot.py
 ```
 
-`caffeinate -i` กันไม่ให้ Mac หลับเองระหว่างฟัง หยุดบอทด้วย `Ctrl+C` บอทจะออนไลน์เฉพาะตอนที่คำสั่งนี้รันอยู่
+`caffeinate -i` stops the Mac from going to sleep on its own. The bot is online only while this command runs. Press `Ctrl+C` to stop it.
 
-เข้าห้องเสียงก่อน แล้วพิมพ์ `/play` ในแชทของห้องเสียงนั้น หรือช่องข้อความไหนก็ได้ที่บอทมองเห็น
+Join a voice channel, then use `/play` in that channel's chat or in any text channel the bot can see.
 
-## คำสั่ง
+### Commands
 
-| คำสั่ง | ทำอะไร | ตัวอย่าง |
-| --- | --- | --- |
-| `/play` | เล่นลิงก์ เพลย์ลิสต์ (สูงสุด 200 คลิป) หรือคลิปแรกที่ค้นเจอจากชื่อ | `/play query:lofi hip hop` |
-| `/pause` `/resume` | หยุดชั่วคราว / เล่นต่อ | |
-| `/skip` | ข้ามไปคลิปถัดไป | |
-| `/seek` | ไปยังเวลาที่ต้องการ (ใช้กับไลฟ์ไม่ได้) | `/seek time:1:02:03` |
-| `/queue` | ดูคลิปที่เล่นอยู่และ 10 คลิปถัดไป | |
-| `/shuffle` | สลับลำดับคิว | |
-| `/loop` | วนซ้ำ: ปิด, คลิปนี้ หรือทั้งคิว | `/loop mode:คลิปนี้` |
-| `/autoplay` | เปิด/ปิด การเล่นคลิปแนะนำต่อเมื่อคิวหมด | |
-| `/stop` | หยุด ล้างคิว และออกจากห้อง | |
+| Command | Description |
+| --- | --- |
+| `/play <query>` | Play a link, a playlist (up to 200 videos) or the first search result |
+| `/pause`, `/resume` | Pause or resume playback |
+| `/skip` | Skip the current video |
+| `/seek <time>` | Jump to a time, such as `90`, `12:30` or `1:02:03` |
+| `/queue` | Show the current video and the next 10 |
+| `/shuffle` | Shuffle the queue |
+| `/loop <mode>` | Repeat the current video, the whole queue or nothing |
+| `/autoplay` | Toggle playing suggested videos when the queue runs out |
+| `/stop` | Stop, clear the queue and leave the channel |
 
-- ลิงก์ที่มีเวลา เช่น `?t=90` จะเริ่มตามเวลานั้น ถ้าไม่มีอะไรเล่นหรือรอคิวอยู่
-- ลิงก์คลิปที่มี `&list=` ติดมาจะเล่นแค่คลิปนั้น ถ้าอยากได้ทั้งเพลย์ลิสต์ ให้ใช้ลิงก์ `youtube.com/playlist?list=...`
-- `/autoplay` ใช้ Mix ของ YouTube ถ้าคลิปไม่มี Mix เช่น podcast จะค้นคลิปคล้ายกันจากชื่อ และใช้พร้อม `/loop` ไม่ได้
-- ปรับความดังของแต่ละคนได้เองใน Discord: คลิกขวาที่บอทในห้องเสียง แล้วเลื่อน **User Volume**
-- บอทออกจากห้องเองเมื่อคิวว่าง 5 นาที หรือไม่มีคนอยู่ในห้อง 1 นาที
+### Behavior
 
-## ถ้าเล่นไม่ได้
+- A link with a timestamp, such as `?t=90`, starts at that time if nothing else is playing or queued.
+- A video link that contains `&list=` plays only that video. To queue a whole playlist, use a `youtube.com/playlist?list=...` link.
+- Autoplay uses the video's YouTube Mix. Videos without one, such as most podcasts, use a search for similar titles. Autoplay and `/loop` cannot be on at the same time.
+- The bot leaves after 5 minutes with an empty queue, or after 1 minute with nobody else in the channel.
+- To change the volume for yourself, right-click the bot in the voice channel and adjust **User Volume**.
 
-YouTube เปลี่ยนระบบบ่อย ให้อัปเดต yt-dlp ก่อน แล้วรันบอทใหม่
+## Troubleshooting
+
+**Videos stop playing.** YouTube changes often. Update yt-dlp, then restart the bot:
 
 ```bash
 uv lock --upgrade-package yt-dlp
 ```
 
-เรื่องที่เป็นปกติ:
+**The bot appears to be speaking, but there is no sound.** Check the installed `davey` version with `uv pip show davey`. It must be 0.1.x, because discord.py 2.7.1 [does not support 0.2](https://github.com/Rapptz/discord.py/issues/10557). `pyproject.toml` pins a compatible version.
 
-- คลิปแรกอาจเริ่มช้าราว 10-15 วินาที เพราะคลิปที่มีโฆษณานำ YouTube จะให้ใช้ลิงก์เสียงได้หลังผ่านช่วงโฆษณา
-- `/seek` ใช้เวลาราว 6-7 วินาทีก่อนเสียงมา
-- คลิปส่วนตัว จำกัดอายุ หรือเฉพาะสมาชิก เล่นไม่ได้
+**The first video takes 10 to 15 seconds to start.** This is expected. When a video has a pre-roll ad, YouTube makes the audio available only after the ad would have finished.
 
-## โครงสร้างโค้ด
+**Seeking takes 6 to 7 seconds.** This is expected.
 
-| ไฟล์ | หน้าที่ |
+**A video will not play.** Private, age-restricted and members-only videos are not supported.
+
+## Development
+
+| File | Purpose |
 | --- | --- |
-| [bot.py](bot.py) | คำสั่ง Discord และการเข้าออกห้องเสียง |
-| [player.py](player.py) | คิว การเล่น autoplay และการเตรียมคลิปถัดไป |
-| [source.py](source.py) | ค้นหาและดึงลิงก์เสียงจาก YouTube ด้วย yt-dlp |
-| [tests/test_bot.py](tests/test_bot.py) | เทสต์แบบออฟไลน์ ไม่ต้องใช้ token |
+| [bot.py](bot.py) | Discord commands and voice channel handling |
+| [player.py](player.py) | Queue, playback, autoplay and preparing the next video |
+| [source.py](source.py) | YouTube search and audio links, using yt-dlp |
+| [tests/test_bot.py](tests/test_bot.py) | Offline tests that need no token |
 
 ```bash
 uv run python -m unittest tests/test_bot.py

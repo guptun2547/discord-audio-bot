@@ -3,6 +3,9 @@ name = "discord-audio-bot"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
+    # discord.py 2.7.1 cannot use 0.2: the bot looks like it is speaking but is silent.
+    # Lift this once https://github.com/Rapptz/discord.py/pull/10548 is released.
+    "davey>=0.1,<0.2",
     "deno>=2.9.10",
     "discord-py[voice]>=2.7.1",
     "python-dotenv>=1.2.5",
