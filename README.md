@@ -114,3 +114,7 @@ uv lock --upgrade-package yt-dlp
 ```bash
 uv run python -m unittest tests/test_bot.py
 ```
+
+## License
+
+Released under the [MIT License](LICENSE).
