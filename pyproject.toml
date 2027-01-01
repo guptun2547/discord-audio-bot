@@ -1,6 +1,7 @@
 [project]
-name = "discord-audio-bot"
+name = "hoofung"
 version = "0.1.0"
+description = "Listen to anything on YouTube together in Discord"
 requires-python = ">=3.12"
 dependencies = [
     # discord.py 2.7.1 cannot use 0.2: the bot looks like it is speaking but is silent.

@@ -1,6 +1,8 @@
-# discord-audio-bot
+# hoofung
 
-A self-hosted Discord bot for listening to YouTube audio with friends in a voice channel. You run your own copy with your own bot token. It plays music, covers, podcasts, live streams and videos that run for hours.
+Listen to anything on YouTube together in Discord. *Hoofung* comes from the Thai word for headphones.
+
+Hoofung is a self-hosted Discord bot for listening to YouTube audio with friends in a voice channel. You run your own copy with your own bot token. It plays music, covers, podcasts, live streams and videos that run for hours.
 
 - Takes a YouTube link, a playlist or plain search text
 - No limits on the type or length of video
@@ -27,8 +29,8 @@ brew install uv ffmpeg opus
 ### 1. Get the code
 
 ```bash
-git clone https://github.com/guptun2547/discord-audio-bot.git
-cd discord-audio-bot
+git clone https://github.com/guptun2547/hoofung.git
+cd hoofung
 ```
 
 ### 2. Create the Discord bot
