@@ -16,7 +16,6 @@ from source import SourceError, Stream, Track, resolve, suggest, video_id
 log = logging.getLogger("bot.player")
 
 IDLE_SECONDS = 300
-VOLUME = 0.5  # leaves listeners room to go up or down with Discord's own slider
 MAX_FAILURES_IN_A_ROW = 5
 MAX_RETRIES = 2
 LINK_LIFETIME = 3600  # links last about six hours; refresh well before that
@@ -29,18 +28,39 @@ AUTOPLAY = "Autoplay"
 RECONNECT = "-reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 5"
 
 
-class CountingSource(discord.PCMVolumeTransformer):
+class CountingSource(discord.AudioSource):
     """Counts 20 ms frames so the position stays right across pauses."""
 
-    def __init__(self, original: discord.AudioSource, volume: float):
-        super().__init__(original, volume)
+    def __init__(self, original: discord.AudioSource):
+        self.original = original
         self.frames = 0
 
+    def is_opus(self) -> bool:
+        return self.original.is_opus()
+
     def read(self) -> bytes:
-        data = super().read()
+        data = self.original.read()
+        # ffmpeg starts an Opus stream with two description packets, not sound.
+        while self.is_opus() and data.startswith((b"OpusHead", b"OpusTags")):
+            data = self.original.read()
         if data:
             self.frames += 1
         return data
+
+    def cleanup(self) -> None:
+        self.original.cleanup()
+
+
+def open_audio(stream: Stream, offset: int) -> CountingSource:
+    """Send YouTube's Opus audio untouched when possible; otherwise re-encode it."""
+    before = RECONNECT + (f" -ss {offset}" if offset else "")
+    if stream.passthrough:
+        original = discord.FFmpegOpusAudio(
+            stream.url, codec="copy", before_options=before, options="-vn"
+        )
+    else:
+        original = discord.FFmpegPCMAudio(stream.url, before_options=before, options="-vn")
+    return CountingSource(original)
 
 
 class Player:
@@ -254,9 +274,7 @@ class Player:
         if self._skipping or self._seeking:
             return
         await self._wait_for_encryption()
-        before = RECONNECT + (f" -ss {offset}" if offset else "")
-        original = discord.FFmpegPCMAudio(stream.url, before_options=before, options="-vn")
-        self._audio = CountingSource(original, VOLUME)
+        self._audio = open_audio(stream, offset)
         self._offset = offset
         self._finished.clear()
         loop = asyncio.get_running_loop()

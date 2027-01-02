@@ -46,6 +46,7 @@ class Stream:
     url: str
     ready_at: float  # YouTube refuses the link until its pre-roll ad time passes
     resolved_at: float
+    passthrough: bool = False  # already in the format Discord plays
 
 
 def _options(**extra) -> dict:
@@ -177,7 +178,13 @@ def _resolve(track: Track) -> Stream:
     if not track.duration and info.get("duration"):
         track.duration = int(info["duration"])
     now = time.time()
-    return Stream(url, ready_at=info.get("available_at") or now, resolved_at=now)
+    return Stream(
+        url,
+        ready_at=info.get("available_at") or now,
+        resolved_at=now,
+        # Discord only takes mono or stereo; surround has to be mixed down.
+        passthrough=info.get("acodec") == "opus" and (info.get("audio_channels") or 2) <= 2,
+    )
 
 
 async def _in_thread(function, *arguments):

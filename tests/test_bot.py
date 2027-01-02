@@ -67,6 +67,31 @@ class Parsing(unittest.TestCase):
         self.assertEqual(bot.clock(None), "live")
 
 
+class Passthrough(unittest.TestCase):
+    def test_only_mono_or_stereo_opus(self):
+        for codec, channels, expected in (
+            ("opus", 2, True), ("opus", None, True), ("opus", 4, False), ("mp4a.40.2", 2, False),
+        ):
+            info = {"url": "x", "acodec": codec, "audio_channels": channels}
+            with patch.object(source, "_extract", return_value=info):
+                self.assertIs(source._resolve(Track("t", "u", 1)).passthrough, expected)
+
+    def test_description_packets_are_not_played(self):
+        packets = [b"OpusHead..", b"OpusTags..", b"one", b"two", b""]
+
+        class Opus(discord.AudioSource):
+            def is_opus(self):
+                return True
+
+            def read(self):
+                return packets.pop(0)
+
+        audio = player_module.CountingSource(Opus())
+        self.assertTrue(audio.is_opus())
+        self.assertEqual([audio.read() for _ in range(3)], [b"one", b"two", b""])
+        self.assertEqual(audio.frames, 2)
+
+
 class FakeAudio(discord.AudioSource):
     """Silence; 'empty' tracks end at once and 'long' ones last 20 s."""
 

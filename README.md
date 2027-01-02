@@ -88,6 +88,7 @@ Join a voice channel, then use `/play` in that channel's chat or in any text cha
 - Autoplay uses the video's YouTube Mix. Videos without one, such as most podcasts, use a search for similar titles. Autoplay and `/loop` cannot be on at the same time.
 - The bot leaves after 5 minutes with an empty queue, or after 1 minute with nobody else in the channel.
 - To change the volume for yourself, right-click the bot in the voice channel and adjust **User Volume**.
+- YouTube's own Opus audio is sent to Discord unchanged, so no quality is lost. Videos without it are re-encoded.
 
 ## Troubleshooting
 
